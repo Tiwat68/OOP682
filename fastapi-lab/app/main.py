@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from typing import List
 from .models import Task, TaskCreate
-from .repositories import InMemoryTaskRepository, ITaskRepository, SqlTaskRepository
+from .repositories import ITaskRepository, SqlTaskRepository
 from .services import TaskService
 from .database import SessionLocal
 from sqlalchemy.orm import Session

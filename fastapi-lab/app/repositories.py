@@ -19,6 +19,10 @@ class ITaskRepository(ABC):
     @abstractmethod
     def update(self, task: Task) -> Task:
         pass
+
+    @abstractmethod
+    def get_by_title(self, title: str) -> Optional[Task]:
+        pass
     
 class InMemoryTaskRepository(ITaskRepository):
     def __init__(self):
@@ -51,27 +55,36 @@ class InMemoryTaskRepository(ITaskRepository):
 from sqlalchemy.orm import Session
 from . import models_orm  # ต้องสร้าง SQLAlchemy Model แยก
 
+# app/repositories.py
+
 class SqlTaskRepository(ITaskRepository):
     def __init__(self, db: Session):
         self.db = db
 
     def get_all(self) -> List[Task]:
-        return self.db.query(models_orm.Task).all()
+        return self.db.query(models_orm.TaskORM).all()
 
     def create(self, task_in: TaskCreate) -> Task:
-        db_task = models_orm.Task(**task_in.dict())
+        db_task = models_orm.TaskORM(**task_in.model_dump()) # แนะนำใช้ model_dump()
         self.db.add(db_task)
         self.db.commit()
         self.db.refresh(db_task)
         return db_task
     
-    def get_by_id(self, id: int):
-        # ... implementation ...
-        pass
+    # --- เพิ่ม 2 ฟังก์ชันนี้เข้าไปเพื่อให้คลาสสมบูรณ์ ---
+    def get_by_id(self, task_id: int) -> Optional[Task]:
+        return self.db.query(models_orm.TaskORM).filter(models_orm.TaskORM.id == task_id).first()
     
     def update(self, task: Task) -> Task:
-        for idx, existing_task in enumerate(self.tasks):
-            if existing_task.id == task.id:
-                self.tasks[idx] = task
-                return task
+        db_task = self.db.query(models_orm.TaskORM).filter(models_orm.TaskORM.id == task.id).first()
+        if db_task:
+            db_task.title = task.title
+            db_task.description = task.description
+            db_task.completed = task.completed
+            self.db.commit()
+            self.db.refresh(db_task)
+            return db_task
         raise ValueError("Task not found")
+    
+    def get_by_title(self, title: str) -> Optional[Task]:
+        return self.db.query(models_orm.TaskORM).filter(models_orm.TaskORM.title == title).first()
