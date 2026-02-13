@@ -1,5 +1,5 @@
 def main():
-    print("Hello from week-10!")
+    print("Hello from log-viwer!")
 
 
 if __name__ == "__main__":
